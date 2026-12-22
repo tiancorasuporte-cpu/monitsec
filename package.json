@@ -1,0 +1,23 @@
+{
+  "name": "monitsec",
+  "version": "1.0.0",
+  "description": "Receptor de eventos SMTP de DVRs/NVRs/câmeras Hikvision com snapshots e painel web",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/index.js",
+    "dev": "node --watch --env-file-if-exists=.env src/index.js",
+    "test:send": "node --env-file-if-exists=.env scripts/send-test.js"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "mailparser": "^3.7.2",
+    "smtp-server": "^3.13.6"
+  },
+  "devDependencies": {
+    "nodemailer": "^6.9.16"
+  }
+}

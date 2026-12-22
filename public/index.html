@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MonitSec · Eventos Hikvision</title>
+  <link rel="stylesheet" href="/vendor/flatpickr.min.css" />
+  <link rel="stylesheet" href="/vendor/photoswipe.css" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <section id="tenants-page" class="tenants-page hidden" aria-label="Empresas">
+    <header class="tenants-head">
+      <div>
+        <h1>Empresas</h1>
+        <p>Sincronização e vínculos com o Moni. Só o superadmin entra aqui.</p>
+      </div>
+      <button id="tenants-logout" type="button" class="secondary">Sair</button>
+    </header>
+    <div class="tenants-grid">
+      <section class="tenants-card">
+        <div class="events-head">
+          <h2>Empresas</h2>
+          <button id="tenant-new" type="button">Nova empresa</button>
+        </div>
+        <div id="tenant-list" class="tenant-list"></div>
+      </section>
+      <section class="tenants-card">
+        <h2 id="tenant-form-title">Nova empresa</h2>
+        <form id="tenant-form" class="device-form">
+          <input type="hidden" name="id" />
+          <label>Nome<input name="name" required placeholder="Ex.: Bletec" /></label>
+          <label>Endereço do Moni Integração<input name="moniUrl" placeholder="https://192.168.0.100:9999" spellcheck="false" /></label>
+          <div class="row">
+            <label class="grow">Usuário do Moni<input name="moniUsername" autocomplete="off" /></label>
+            <label class="grow">Senha do Moni<input name="moniPassword" type="password" autocomplete="new-password" /></label>
+          </div>
+          <div class="row">
+            <label class="grow">Empresa no Moni<input name="moniEmpresa" type="number" min="0" /></label>
+            <label class="grow">Conjunto de ocorrências<input name="moniConjunto" type="number" min="0" /></label>
+          </div>
+          <label>Endereço do MonitSec para as fotos<input name="moniPhotoBase" spellcheck="false" /></label>
+          <label class="radio"><input type="checkbox" name="moniEnabled" /> Enviar eventos desta empresa para o Moni</label>
+          <p id="tenant-msg" class="form-msg"></p>
+          <div class="row end">
+            <button type="button" id="tenant-open" class="secondary" hidden>Abrir empresa</button>
+            <button type="submit">Salvar empresa</button>
+          </div>
+        </form>
+      </section>
+      <section class="tenants-card">
+        <h2>Usuários</h2>
+        <p class="hint">Cada usuário entra só na empresa dele. O superadmin vê todas as empresas.</p>
+        <form id="user-form" class="device-form">
+          <input type="hidden" name="id" />
+          <label>Usuário<input name="username" required autocomplete="off" /></label>
+          <label>Senha<input name="password" type="password" autocomplete="new-password" placeholder="mínimo 6 caracteres" /></label>
+          <label>Empresa<select name="tenantId" id="user-tenant" required></select></label>
+          <p id="user-msg" class="form-msg"></p>
+          <div class="row end">
+            <button type="button" id="user-cancel" class="secondary" hidden>Cancelar</button>
+            <button type="submit">Salvar usuário</button>
+          </div>
+        </form>
+        <div id="user-list" class="tenant-list"></div>
+      </section>
+    </div>
+  </section>
+
+  <div class="shell">
+    <aside class="rail" aria-label="Navegação">
+      <div class="mark" title="Âncora Segurança Patrimonial"><img src="/vendor/ancora-logo.png" alt="Âncora" /></div>
+      <nav class="rail-nav">
+        <button id="tenants-back" type="button" class="rail-btn hidden" title="Empresas" aria-label="Empresas"><i data-lucide="building-2"></i></button>
+        <button type="button" class="rail-btn active" title="Central de eventos" aria-label="Central de eventos"><i data-lucide="layout-grid"></i></button>
+        <button id="config-open" type="button" class="rail-btn" title="Configurar equipamentos e Moni" aria-label="Configurar equipamentos"><i data-lucide="sliders-horizontal"></i></button>
+        <details class="rail-menu">
+          <summary class="rail-btn" title="Conexões" aria-label="Conexões"><i data-lucide="cable"></i></summary>
+          <div class="rail-pop">
+            <p>Conexões</p>
+            <button id="cloud-import" type="button" class="secondary" title="Importar equipamentos autorizados no Hik-Partner Pro"><i data-lucide="cloud"></i>Hik-Partner Pro</button>
+            <button id="hc-open" type="button" class="secondary" title="Receber os alarmes com foto pelas contas Hik-Connect"><i data-lucide="smartphone"></i>Hik-Connect</button>
+            <button id="dc09-open" type="button" class="secondary" title="Receber os alarmes repassados pelo Hik IP Receiver Pro"><i data-lucide="server"></i>IP Receiver Pro</button>
+            <button id="moni-open" type="button" class="secondary" title="Enviar os eventos com foto para o Moni"><i data-lucide="shield"></i>Moni</button>
+          </div>
+        </details>
+      </nav>
+      <button id="logout" type="button" class="rail-btn" title="Sair" aria-label="Sair"><i data-lucide="log-out"></i></button>
+    </aside>
+
+    <aside class="sites">
+      <div class="aside-head">
+        <h2>Equipamentos</h2>
+        <span id="device-count" class="count-pill"></span>
+      </div>
+      <div class="device-search">
+        <input type="search" id="device-search" placeholder="Buscar nome, S/N ou conta Moni" autocomplete="off" />
+        <label class="chk"><input type="checkbox" id="device-unlinked" /> Sem conta Moni</label>
+      </div>
+      <ul id="devices" class="devices"></ul>
+      <button id="add-device" type="button" class="add-device"><i data-lucide="plus"></i>Adicionar DVR</button>
+    </aside>
+
+    <main class="workspace">
+      <header class="topbar">
+        <div>
+          <h1>MonitSec</h1>
+          <p id="tenant-label">Âncora · Central de eventos</p>
+        </div>
+        <div id="live" class="live off" title="Conexão em tempo real"><span class="dot"></span><span>offline</span></div>
+      </header>
+
+      <section id="stats" class="stats" aria-label="Resumo das últimas 24 horas"></section>
+
+      <section class="events-panel">
+        <div class="events-head">
+          <h2>Eventos</h2>
+          <button type="button" id="ack-all" class="secondary"><i data-lucide="check-check"></i>Reconhecer todos</button>
+        </div>
+        <form id="filters" class="filters">
+          <input type="search" name="q" placeholder="Buscar câmera, canal ou equipamento" />
+          <select name="category" id="f-category"><option value="">Todas as categorias</option></select>
+          <select name="severity">
+            <option value="">Toda severidade</option>
+            <option value="critical">Crítico</option>
+            <option value="high">Alto</option>
+            <option value="medium">Médio</option>
+            <option value="low">Baixo</option>
+          </select>
+          <input type="text" name="from" title="De" placeholder="De" autocomplete="off" />
+          <input type="text" name="to" title="Até" placeholder="Até" autocomplete="off" />
+          <label class="chk"><input type="checkbox" name="unacked" value="1" /> Só pendentes</label>
+          <button type="submit"><i data-lucide="filter"></i>Filtrar</button>
+        </form>
+        <div id="device-filter" class="device-filter hidden"></div>
+        <div class="event-table">
+          <div class="event-cols" aria-hidden="true">
+            <span>Evento</span>
+            <span>Local</span>
+            <span>Horário</span>
+            <span>Ação</span>
+          </div>
+          <div id="events" class="events"></div>
+        </div>
+        <div class="pager">
+          <button id="prev" class="secondary"><i data-lucide="chevron-left"></i>Anterior</button>
+          <span id="page-info"></span>
+          <button id="next" class="secondary">Próxima<i data-lucide="chevron-right"></i></button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="viewer">
+    <form method="dialog"><button class="close">✕</button></form>
+    <div id="viewer-body"></div>
+  </dialog>
+
+  <dialog id="device-dialog">
+    <form id="device-form" class="device-form">
+      <h3 id="device-form-title">Adicionar DVR / NVR</h3>
+      <input type="hidden" name="id" />
+      <label>Nome<input name="alias" placeholder="Ex.: Casa Pedro" /></label>
+      <fieldset class="mode">
+        <legend>Como o MonitSec recebe os eventos</legend>
+        <label class="radio"><input type="radio" name="mode" value="push" checked />
+          <span><b>O DVR envia pela internet</b> — cliente sem IP fixo/VPN. Funciona atrás de qualquer roteador.</span></label>
+        <label class="radio"><input type="radio" name="mode" value="isapi" />
+          <span><b>Conexão direta por IP</b> — DVR acessível pela rede local ou VPN.</span></label>
+      </fieldset>
+      <p class="hint push-only">IP, usuário e senha são opcionais: preencha se o DVR estiver acessível agora e você quiser que o MonitSec o configure sozinho.</p>
+      <div class="row">
+        <label class="grow">IP ou host<input name="host" placeholder="192.168.224.150" /></label>
+        <label class="port">Porta HTTP<input name="port" type="number" value="80" min="1" max="65535" /></label>
+      </div>
+      <div class="row">
+        <label class="grow">Usuário<input name="username" value="admin" autocomplete="off" /></label>
+        <label class="grow">Senha<input name="password" type="password" autocomplete="new-password" /></label>
+      </div>
+      <p id="device-form-msg" class="form-msg"></p>
+      <div class="row end">
+        <button type="button" id="device-test" class="secondary">Testar conexão</button>
+        <button type="button" id="device-cancel" class="secondary">Cancelar</button>
+        <button type="submit">Salvar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="push-dialog">
+    <div class="device-form">
+      <h3>Configurar envio no DVR <span id="push-device-name"></span></h3>
+      <p class="hint" id="push-public-warn"></p>
+      <label>URL de envio deste equipamento
+        <div class="row"><input id="push-url" readonly class="grow" /><button type="button" id="push-copy" class="secondary">Copiar</button></div>
+      </label>
+      <div class="push-manual">
+        <b>Configuração manual no DVR</b> (web do DVR ou Hik-Connect/iVMS → Configuração remota):
+        <ol>
+          <li>Configuração → Rede → Avançado → <b>Host de alarme HTTP / HTTP Listening</b> (às vezes "Servidor de alarme"):
+            <ul id="push-fields"></ul></li>
+          <li>Em <b>Eventos</b> e <b>Exceções</b>, marque <b>Notificar centro de monitoramento</b> (ou "Notify Surveillance Center") nos eventos desejados: perda de vídeo, incompatibilidade de vídeo, HD, rede, acesso ilegal e movimento.</li>
+          <li>Em Rede → TCP/IP, garanta que o DNS esteja preenchido (ex.: 8.8.8.8) se usar um nome como o do túnel.</li>
+        </ol>
+      </div>
+      <p id="push-msg" class="form-msg"></p>
+      <div class="row end">
+        <button type="button" id="push-auto" class="secondary">Configurar no DVR agora</button>
+        <button type="button" id="push-close">Fechar</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="cloud-dialog">
+    <div class="device-form cloud-form">
+      <h3>Hik-Partner Pro</h3>
+      <p id="cloud-status" class="hint"></p>
+      <details id="cloud-settings" class="cloud-settings">
+        <summary>Credenciais da OpenAPI (AK/SK)</summary>
+        <form id="cloud-settings-form">
+          <label>AppKey (AK)<input name="appKey" autocomplete="off" spellcheck="false" /></label>
+          <label>SecretKey (SK)<input name="secretKey" type="password" autocomplete="new-password" /></label>
+          <label>Servidor de login
+            <input name="baseUrl" list="hpp-servers" spellcheck="false" />
+            <datalist id="hpp-servers">
+              <option value="https://api.hik-proconnect.com">Padrão (redireciona para a região da conta)</option>
+              <option value="https://isaapi.hik-partner.com">Área América do Sul (use se o padrão não funcionar)</option>
+            </datalist>
+          </label>
+          <label class="radio"><input type="checkbox" name="consumeAlarms" /> Receber alarmes pela fila da conta</label>
+          <p class="hint warn">Cada alarme da fila é entregue a um único sistema. Deixe desmarcado se outro sistema (ex.: Hik IP Receiver Pro) usa esta mesma conta, para não tirar os alarmes dele.</p>
+          <p class="hint">As chaves são solicitadas ao suporte Hikvision pela conta admin do Hik-Partner Pro. Elas são testadas antes de salvar.</p>
+          <div class="row end"><button type="submit">Testar e salvar</button></div>
+        </form>
+      </details>
+      <p class="hint">Equipamentos que os clientes autorizaram para a sua conta no Hik-Partner Pro. Ao importar, o MonitSec acompanha online/offline e canais pela nuvem e, com a fila ativada, recebe os alarmes com imagem — sem IP fixo, VPN ou túnel.</p>
+      <div class="cloud-filter">
+        <input type="search" id="cloud-search" placeholder="Pesquisar por nome, S/N, modelo ou site…" autocomplete="off" />
+        <label class="radio"><input type="checkbox" id="cloud-only-new" /> Só não importados</label>
+        <button type="button" id="cloud-select-visible" class="secondary">Selecionar visíveis</button>
+      </div>
+      <p id="cloud-count" class="hint"></p>
+      <div id="cloud-list" class="cloud-list"></div>
+      <p id="cloud-msg" class="form-msg"></p>
+      <div class="row end">
+        <button type="button" id="cloud-refresh" class="secondary">Atualizar lista</button>
+        <button type="button" id="cloud-close" class="secondary">Fechar</button>
+        <button type="button" id="cloud-do-import">Importar selecionados</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="hc-dialog">
+    <div class="device-form cloud-form">
+      <h3>Hik-Connect</h3>
+      <p class="hint">O MonitSec lê as mensagens de alarme das contas Hik-Connect, como o aplicativo, e grava cada alarme com a foto. Os equipamentos aparecem sozinhos conforme disparam. Não é uma API oficial da Hikvision: uma mudança deles pode exigir ajuste aqui.</p>
+      <form id="hc-form" class="cloud-settings">
+        <input type="search" id="hc-account-search" placeholder="Pesquisar conta: e-mail ou usuário…" autocomplete="off" />
+        <div id="hc-accounts"></div>
+        <div class="row">
+          <button type="button" id="hc-add" class="secondary">+ Adicionar conta</button>
+          <button type="button" id="hc-sync-all" class="secondary" title="Busca os equipamentos de todas as contas salvas e coloca no painel os que faltam">Sincronizar contas</button>
+        </div>
+        <label class="radio"><input type="checkbox" name="enabled" /> Receber alarmes do Hik-Connect</label>
+        <label class="radio"><input type="checkbox" name="includeMotion" /> Incluir detecção de movimento (gera muitos eventos)</label>
+        <p class="hint">Salve a conta antes de sincronizar. Sincronizar busca os equipamentos no Hik-Connect e coloca no painel só os que ainda não estão. Se a senha for recusada, a conta para de ser consultada até ser corrigida.</p>
+        <div class="row end"><button type="submit">Salvar</button></div>
+      </form>
+      <p id="hc-msg" class="form-msg"></p>
+      <div id="hc-devices-box" hidden>
+        <h4 id="hc-devices-title">Equipamentos da conta</h4>
+        <div class="cloud-filter">
+          <input type="search" id="hc-device-search" placeholder="Pesquisar equipamento: nome, S/N ou modelo…" autocomplete="off" />
+          <label class="radio"><input type="checkbox" id="hc-device-only-new" /> Só os que faltam</label>
+        </div>
+        <p id="hc-device-count" class="hint"></p>
+        <div id="hc-devices" class="cloud-list"></div>
+        <div class="row end">
+          <button type="button" id="hc-add-visible" hidden>Trazer encontrados</button>
+          <button type="button" id="hc-add-all">Colocar todos no painel</button>
+        </div>
+      </div>
+      <div class="row end"><button type="button" id="hc-close" class="secondary">Fechar</button></div>
+    </div>
+  </dialog>
+
+  <dialog id="moni-dialog">
+    <div class="device-form cloud-form">
+      <h3>Moni</h3>
+      <p class="hint">Cada evento de um equipamento vinculado a um cliente do Moni é gravado como evento não processado (Moni Integração). A foto é baixada pelo Moni a partir de um link. Com a conta desarmada no Moni, intrusão e movimento não são enviados; falhas como desconexão e perda de vídeo são enviadas sempre.</p>
+      <p id="moni-status" class="hint"></p>
+      <form id="moni-form" class="cloud-settings">
+        <label>Endereço do Moni Integração<input name="url" placeholder="https://192.168.0.100:9999" spellcheck="false" required /></label>
+        <div class="row">
+          <label class="grow">Usuário<input name="username" autocomplete="off" /></label>
+          <label class="grow">Senha<input name="password" type="password" autocomplete="new-password" /></label>
+        </div>
+        <div class="row">
+          <label class="grow">Empresa padrão<input name="empresa" type="number" min="0" placeholder="código da empresa" /></label>
+          <label class="grow">Conjunto de ocorrências padrão<input name="conjunto" type="number" min="0" /></label>
+        </div>
+        <label>Endereço do MonitSec para os links das fotos (precisa abrir nos computadores do Moni)<input name="photoBase" spellcheck="false" /></label>
+        <fieldset class="moni-codes">
+          <legend>Código de ocorrência no Moni por tipo de evento (vazio = não envia)</legend>
+          <div id="moni-codes" class="moni-codes-grid"></div>
+        </fieldset>
+        <label class="radio"><input type="checkbox" name="enabled" /> Enviar eventos para o Moni</label>
+        <div class="row end">
+          <button type="button" id="moni-test" class="secondary">Testar conexão</button>
+          <button type="submit">Salvar</button>
+        </div>
+      </form>
+      <p id="moni-msg" class="form-msg"></p>
+      <div class="row end"><button type="button" id="moni-close" class="secondary">Fechar</button></div>
+    </div>
+  </dialog>
+
+  <dialog id="config-dialog">
+    <div class="device-form config-form">
+      <h3>Configurar equipamentos</h3>
+      <p class="hint">Lista só os equipamentos, para vincular conta, partição, empresa e setores do Moni. Filtre pela conta do Hik-Connect em que o equipamento aparece.</p>
+      <div class="config-filters">
+        <input type="search" id="config-search" placeholder="Buscar nome, S/N ou conta Moni…" autocomplete="off" />
+        <select id="config-account"><option value="">Todas as contas</option></select>
+        <label class="chk"><input type="checkbox" id="config-unlinked" /> Sem Moni</label>
+        <span id="config-count" class="meta"></span>
+      </div>
+      <p id="config-msg" class="form-msg"></p>
+      <div id="config-list" class="config-list"></div>
+      <div class="row end"><button type="button" id="config-close" class="secondary">Fechar</button></div>
+    </div>
+  </dialog>
+
+  <dialog id="moni-link-dialog">
+    <form id="moni-link-form" class="device-form">
+      <h3>Vincular ao Moni: <span id="moni-link-name"></span></h3>
+      <p class="hint">A lista traz os canais com sinal no DVR. Por padrão o canal vira o setor (D4 = setor 4). Troque o número só nos canais cujo setor no Moni for outro.</p>
+      <fieldset class="moni-setores">
+        <legend>Setores</legend>
+        <div id="moni-setor-rows"></div>
+        <button type="button" id="moni-add-setor" class="secondary">+ Canal</button>
+      </fieldset>
+      <input type="hidden" name="id" />
+      <div class="row">
+        <label class="grow">Conta (código do cliente)<input name="cliente" maxlength="10" placeholder="ex.: 0123" /></label>
+        <label class="port">Partição<input name="particao" maxlength="5" placeholder="01" /></label>
+      </div>
+      <div class="row">
+        <label class="grow">Empresa<input name="empresa" type="number" min="0" placeholder="padrão" /></label>
+        <label class="grow">Conjunto de ocorrências<input name="conjunto" type="number" min="0" placeholder="padrão" /></label>
+      </div>
+      <p id="moni-link-msg" class="form-msg"></p>
+      <div class="row end">
+        <button type="button" id="moni-unlink" class="secondary">Desvincular</button>
+        <button type="button" id="moni-link-cancel" class="secondary">Cancelar</button>
+        <button type="submit">Salvar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dc09-dialog">
+    <div class="device-form cloud-form">
+      <h3>IP Receiver Pro</h3>
+      <p class="hint">O MonitSec lê os alarmes que o Hik IP Receiver Pro recebe do Hik-Partner Pro direto do <b>Event Monitor</b> dele, só lendo. A saída de automação não é alterada, então o software de monitoramento (ex.: Moni) continua recebendo normalmente.</p>
+      <p id="iprp-status" class="hint"></p>
+      <form id="iprp-form" class="cloud-settings">
+        <div class="row">
+          <label>Endereço<input name="host" placeholder="192.168.0.104" required /></label>
+          <label>Usuário<input name="username" autocomplete="off" required /></label>
+          <label>Senha<input name="password" type="password" autocomplete="new-password" /></label>
+        </div>
+        <label class="radio"><input type="checkbox" name="enabled" /> Ler alarmes do IP Receiver Pro</label>
+        <label class="radio"><input type="checkbox" name="includeMotion" /> Incluir detecção de movimento (gera muitos eventos)</label>
+        <label class="radio"><input type="checkbox" name="onlyKnown" /> Só equipamentos já cadastrados no MonitSec (sem isso, cada equipamento novo é criado automaticamente)</label>
+        <p class="hint">O IP Receiver Pro bloqueia o usuário após algumas senhas erradas: a senha é testada uma vez ao salvar e a leitura pausa se ela for recusada.</p>
+        <div class="row end"><button type="submit">Salvar</button></div>
+      </form>
+      <p id="iprp-msg" class="form-msg"></p>
+
+      <details class="cloud-settings">
+      <summary>Alternativa: receber pela saída de automação (SIA DC-09)</summary>
+      <p class="hint">Só use se a saída de automação puder ser apontada para o MonitSec: ela atende um único destino, e o software que a usa hoje deixaria de receber.</p>
+      <p id="dc09-status" class="hint"></p>
+      <form id="dc09-form" class="cloud-settings">
+        <div class="row">
+          <label class="radio"><input type="checkbox" name="enabled" /> Receptor ativado</label>
+          <label>Porta TCP<input name="port" type="number" min="1" max="65535" style="width:110px" /></label>
+          <button type="submit">Salvar</button>
+        </div>
+      </form>
+      <details class="cloud-settings" id="dc09-howto">
+        <summary>Como configurar no IP Receiver Pro</summary>
+        <ol class="steps">
+          <li><b>Protocol Management → Automation Output → Protocol</b>. Se já houver um protocolo apontando para outro software, ele deixará de receber ao trocar o destino.</li>
+          <li>Marque <b>Enable</b> e escolha <b>SIA-DCS</b> ou <b>ADM-CID</b> (sem asterisco: a versão cifrada não é suportada).</li>
+          <li><b>IP Address</b>: <code id="dc09-ip"></code> · <b>Port</b>: <code id="dc09-port"></code> · marque <b>Enable Video Verification</b>. Salve.</li>
+          <li>Para os links de imagem/vídeo: <b>Configuration → System → Alarm Monitor</b> → ative, e adicione <code id="dc09-ip2"></code> à <b>allowlist</b>.</li>
+        </ol>
+      </details>
+      <h4>Contas recebidas</h4>
+      <div id="dc09-accounts" class="cloud-list"></div>
+      <details class="cloud-settings">
+        <summary>Última mensagem recebida</summary>
+        <pre id="dc09-last" class="raw"></pre>
+      </details>
+      <p id="dc09-msg" class="form-msg"></p>
+      </details>
+      <div class="row end"><button type="button" id="dc09-close" class="secondary">Fechar</button></div>
+    </div>
+  </dialog>
+
+  <script src="/vendor/lucide.min.js"></script>
+  <script src="/vendor/flatpickr.min.js"></script>
+  <script src="/vendor/flatpickr-pt.js"></script>
+  <script src="/app.js" type="module"></script>
+</body>
+</html>

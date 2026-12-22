@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Entrar · MonitSec</title>
+  <link rel="stylesheet" href="/login.css" />
+</head>
+<body>
+  <main class="login">
+    <section class="scene">
+      <div class="scene-copy">
+        <img class="logo" src="/vendor/ancora-logo.png" alt="Âncora Segurança Patrimonial" />
+        <p class="eyebrow">Central de eventos</p>
+        <h1>MonitSec</h1>
+        <p class="lead">A câmera dispara, o painel guarda a foto e o Moni recebe o evento.</p>
+      </div>
+
+      <div class="art" role="img" aria-label="Equipe acompanhando as câmeras e as fotos dos eventos">
+        <img src="/vendor/login-monitoramento-light.jpg" alt="" />
+        <span class="plant-cover" aria-hidden="true"></span>
+        <img class="plant-move" src="/vendor/login-monitoramento-light.jpg" alt="" aria-hidden="true" />
+        <span class="rec" aria-hidden="true"></span>
+        <span class="scan s1" aria-hidden="true"></span>
+        <span class="scan s2" aria-hidden="true"></span>
+        <span class="scan s3" aria-hidden="true"></span>
+        <span class="scan s4" aria-hidden="true"></span>
+        <span class="scan s5" aria-hidden="true"></span>
+        <span class="scan s6" aria-hidden="true"></span>
+      </div>
+    </section>
+
+    <section class="panel">
+      <form id="login-form" autocomplete="on">
+        <p class="eyebrow">Acesso ao painel</p>
+        <h2>Entrar</h2>
+        <p class="hint">Use o usuário do MonitSec para ver equipamentos, eventos e fotos.</p>
+        <label>Usuário
+          <input name="user" autocomplete="username" required autofocus />
+        </label>
+        <label>Senha
+          <input name="password" type="password" autocomplete="current-password" required />
+        </label>
+        <button type="submit">Entrar</button>
+        <p id="login-msg" class="msg" role="status"></p>
+      </form>
+    </section>
+  </main>
+  <script src="/login.js"></script>
+</body>
+</html>
